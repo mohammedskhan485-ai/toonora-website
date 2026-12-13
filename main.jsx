@@ -52,13 +52,47 @@ function App() {
   const t=copy[lang];
 
   function requestAccess(e) {
-    e.preventDefault();
-    if(!name.trim() || !email.trim()) return setNotice(lang==='bn'?'নাম ও ইমেইল লিখুন।':'Please enter your name and email.');
-    const list=JSON.parse(localStorage.getItem('toonora_requests')||'[]');
-    list.push({name,email,kind:'access-request',status:'pending',createdAt:new Date().toISOString()});
-    localStorage.setItem('toonora_requests',JSON.stringify(list));
-    setNotice(lang==='bn'?'ডেমো অনুরোধ সংরক্ষিত হয়েছে। বাস্তব অনুমোদনের জন্য সার্ভার সংযোগ প্রয়োজন।':'Demo request saved locally. Server integration is required for real approval.');
+   
+async function requestAccess(e) {
+  e.preventDefault();
+
+  if (!name.trim() || !email.trim() || !password.trim()) {
+    return setNotice(
+      lang === 'bn'
+        ? 'নাম, ইমেইল ও পাসওয়ার্ড লিখুন।'
+        : 'Please enter your name, email and password.'
+    );
   }
+
+  if (password.length < 6) {
+    return setNotice(
+      lang === 'bn'
+        ? 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'
+        : 'Password must be at least 6 characters.'
+    );
+  }
+
+  const { data, error } = await supabase.auth.signUp({
+    email: email.trim(),
+    password: password,
+    options: {
+      data: {
+        full_name: name.trim()
+      }
+    }
+  });
+
+  if (error) {
+    setNotice(error.message);
+    return;
+  }
+
+  setNotice(
+    lang === 'bn'
+      ? 'রেজিস্ট্রেশন সফল হয়েছে। ইমেইল চেক করে অ্যাকাউন্ট নিশ্চিত করুন।'
+      : 'Registration successful. Please check your email to confirm your account.'
+  );
+}
 
   return <div>
     <header className="topbar"><a className="brand" href="#"><span className="brand-icon"><Sparkles size={21}/></span> TOONORA</a>
