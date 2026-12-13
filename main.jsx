@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+const [password, setPassword] = useState('');
 import { createRoot } from 'react-dom/client';
 import { Sparkles, Play, Globe2, ShieldCheck, WandSparkles, Film, BookOpen, Mic2, FolderOpen, Coins, Menu, X, ArrowRight, LockKeyhole, CheckCircle2, Clock3, Languages, Crown, Send, Heart, Video } from 'lucide-react';
 import './style.css';
