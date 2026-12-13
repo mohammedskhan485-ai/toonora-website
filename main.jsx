@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Sparkles, Play, Globe2, ShieldCheck, WandSparkles, Film, BookOpen, Mic2, FolderOpen, Coins, Menu, X, ArrowRight, LockKeyhole, CheckCircle2, Clock3, Languages, Crown, Send, Heart, Video } from 'lucide-react';
 import './style.css';
-
+import { supabase } from './supabase.js';
 const copy = {
   bn: {
     navHome:'হোম', navStudio:'কার্টুন স্টুডিও', navPlans:'প্যাকেজ', navLogin:'লগইন',
