@@ -499,12 +499,14 @@ function App() {
               </button>
               <div className="auth-divider"><span>{lang === 'bn' ? 'অথবা' : 'OR'}</span></div>
               <div className="phone-auth">
-                <label>{lang === 'bn' ? 'মোবাইল নম্বর (দেশের কোডসহ)' : 'Mobile number (with country code)'}</label>
-                <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+8801XXXXXXXXX" />
-                {phoneStep && <input value={otp} onChange={e => setOtp(e.target.value)} placeholder={lang === 'bn' ? 'SMS-এ পাওয়া OTP লিখুন' : 'Enter SMS OTP'} inputMode="numeric" />}
-                <button className="phone-auth-btn" type="button" onClick={phoneStep ? verifyPhoneOtp : sendPhoneOtp} disabled={loading}>
-                  {loading ? 'Please wait...' : phoneStep ? (lang === 'bn' ? 'OTP যাচাই করুন' : 'Verify OTP') : (lang === 'bn' ? 'মোবাইলে OTP পাঠান' : 'Send mobile OTP')}
+                <label>{lang === 'bn' ? 'মোবাইল নম্বর দিয়ে লগইন' : 'Login with mobile number'}</label>
+                <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+8801XXXXXXXXX" disabled />
+                <button className="phone-auth-btn" type="button" disabled>
+                  {lang === 'bn' ? 'শীঘ্রই আসছে — SMS OTP সেটআপ বাকি' : 'Coming soon — SMS OTP setup pending'}
                 </button>
+                <small className="phone-auth-note">
+                  {lang === 'bn' ? 'SMS পাঠানোর সার্ভিস প্রস্তুত হলে মোবাইল লগইন চালু হবে। আপাতত Google অথবা Email দিয়ে লগইন করুন।' : 'Mobile login will be enabled when an SMS service is configured. For now, use Google or Email.'}
+                </small>
               </div>
               <div className="auth-divider"><span>{lang === 'bn' ? 'ইমেইল দিয়ে' : 'WITH EMAIL'}</span></div>
             </div>
