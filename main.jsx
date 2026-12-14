@@ -151,21 +151,64 @@ function UserDashboard({ session, onLogout }) {
 }
 
 function App() {
-  const [session, setSession] = useState(null);\n  useEffect(() => {\n    supabase.auth.getSession().then(({ data }) => setSession(data.session));\n    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));\n    return () => listener.subscription.unsubscribe();\n  }, []);\n\n  const [lang, setLang] = useState('bn');
+  const [session, setSession] = useState(null);
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession));
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  const [lang, setLang] = useState('bn');
   const [menu, setMenu] = useState(false);
   const [modal, setModal] = useState('');
   const [kind, setKind] = useState('general');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
+  const [phoneStep, setPhoneStep] = useState(false);
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const t = copy[lang];\n\n  if (session) return <UserDashboard session={session} onLogout={() => supabase.auth.signOut()} />;
+  const t = copy[lang];
+
+  if (session) return <UserDashboard session={session} onLogout={() => supabase.auth.signOut()} />;
 
   function openModal(type) {
     setModal(type);
     setNotice('');
+    setPhoneStep(false);
+    setOtp('');
+  }
+
+  async function loginWithGoogle() {
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + window.location.pathname }
+    });
+    if (error) setNotice(error.message);
+    setLoading(false);
+  }
+
+  async function sendPhoneOtp() {
+    setNotice('');
+    if (!phone.trim()) { setNotice(lang === 'bn' ? 'মোবাইল নম্বর লিখুন।' : 'Enter your mobile number.'); return; }
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithOtp({ phone: phone.trim() });
+    if (error) setNotice(error.message);
+    else { setPhoneStep(true); setNotice(lang === 'bn' ? 'আপনার নম্বরে OTP পাঠানো হয়েছে।' : 'An OTP was sent to your phone.'); }
+    setLoading(false);
+  }
+
+  async function verifyPhoneOtp() {
+    setNotice('');
+    if (!otp.trim()) { setNotice(lang === 'bn' ? 'OTP কোড লিখুন।' : 'Enter the OTP code.'); return; }
+    setLoading(true);
+    const { error } = await supabase.auth.verifyOtp({ phone: phone.trim(), token: otp.trim(), type: 'sms' });
+    if (error) setNotice(error.message);
+    setLoading(false);
   }
 
   async function requestAccess(e) {
@@ -448,6 +491,23 @@ function App() {
 
             <h2>{modal === 'signup' ? t.signupTitle : t.loginTitle}</h2>
             <p>{modal === 'signup' ? t.signupDesc : t.loginDesc}</p>
+
+            <div className="auth-methods">
+              <button className="google-auth" type="button" onClick={loginWithGoogle} disabled={loading}>
+                <span className="google-g">G</span>
+                {lang === 'bn' ? 'Google দিয়ে চালিয়ে যান' : 'Continue with Google'}
+              </button>
+              <div className="auth-divider"><span>{lang === 'bn' ? 'অথবা' : 'OR'}</span></div>
+              <div className="phone-auth">
+                <label>{lang === 'bn' ? 'মোবাইল নম্বর (দেশের কোডসহ)' : 'Mobile number (with country code)'}</label>
+                <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+8801XXXXXXXXX" />
+                {phoneStep && <input value={otp} onChange={e => setOtp(e.target.value)} placeholder={lang === 'bn' ? 'SMS-এ পাওয়া OTP লিখুন' : 'Enter SMS OTP'} inputMode="numeric" />}
+                <button className="phone-auth-btn" type="button" onClick={phoneStep ? verifyPhoneOtp : sendPhoneOtp} disabled={loading}>
+                  {loading ? 'Please wait...' : phoneStep ? (lang === 'bn' ? 'OTP যাচাই করুন' : 'Verify OTP') : (lang === 'bn' ? 'মোবাইলে OTP পাঠান' : 'Send mobile OTP')}
+                </button>
+              </div>
+              <div className="auth-divider"><span>{lang === 'bn' ? 'ইমেইল দিয়ে' : 'WITH EMAIL'}</span></div>
+            </div>
 
             <form onSubmit={requestAccess}>
               {modal === 'signup' && (
