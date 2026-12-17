@@ -21,3 +21,7 @@
 .google-auth:disabled,.phone-auth-btn:disabled{opacity:.6;cursor:wait}
 
 .phone-auth-note{display:block;color:#8a879b;font-size:11px;line-height:1.5}
+
+.project-feedback{color:#207b59!important;background:#effaf5;padding:11px 13px;border-radius:10px;font-size:13px}
+.project-error{color:#a8324a!important;background:#fff1f3;padding:11px 13px;border-radius:10px;font-size:13px;overflow-wrap:anywhere}
+.project-form button:disabled{opacity:.65;cursor:wait}
