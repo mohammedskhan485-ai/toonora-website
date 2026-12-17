@@ -107,8 +107,33 @@ function UserDashboard({ session, onLogout }) {
   const [section, setSection] = useState('overview');
   const [projectName, setProjectName] = useState('');
   const [projectMessage, setProjectMessage] = useState('');
+  const [projectError, setProjectError] = useState('');
   const [projects, setProjects] = useState([]);
+  const [projectsLoading, setProjectsLoading] = useState(true);
+  const [projectSaving, setProjectSaving] = useState(false);
   const email = session?.user?.email || '';
+
+  useEffect(() => {
+    let active = true;
+    async function loadProjects() {
+      setProjectsLoading(true);
+      setProjectError('');
+      const { data, error } = await supabase
+        .from('projects')
+        .select('id, name, created_at')
+        .order('created_at', { ascending: false });
+      if (!active) return;
+      if (error) {
+        setProjectError(error.message);
+        setProjects([]);
+      } else {
+        setProjects(data || []);
+      }
+      setProjectsLoading(false);
+    }
+    loadProjects();
+    return () => { active = false; };
+  }, [session?.user?.id]);
   const sections = [
     ['overview', 'ড্যাশবোর্ড'],
     ['studio', 'কার্টুন স্টুডিও'],
@@ -117,16 +142,33 @@ function UserDashboard({ session, onLogout }) {
     ['wallet', 'ওয়ালেট'],
     ['profile', 'প্রোফাইল']
   ];
-  function addProject(e) {
+  async function addProject(e) {
     e.preventDefault();
     const cleanName = projectName.trim();
+    setProjectMessage('');
+    setProjectError('');
     if (!cleanName) {
       setProjectMessage('প্রথমে আপনার প্রজেক্টের নাম লিখুন।');
       return;
     }
-    setProjects(items => [...items, { id: Date.now(), name: cleanName }]);
+    if (!session?.user?.id) {
+      setProjectError('প্রজেক্ট তৈরি করতে আবার লগইন করুন।');
+      return;
+    }
+    setProjectSaving(true);
+    const { data, error } = await supabase
+      .from('projects')
+      .insert({ user_id: session.user.id, name: cleanName })
+      .select('id, name, created_at')
+      .single();
+    setProjectSaving(false);
+    if (error) {
+      setProjectError(error.message);
+      return;
+    }
+    setProjects(items => [data, ...items]);
     setProjectName('');
-    setProjectMessage('সফলভাবে প্রজেক্ট তৈরি হয়েছে!');
+    setProjectMessage('সফলভাবে প্রজেক্ট তৈরি ও সংরক্ষণ হয়েছে!');
     setSection('projects');
   }
   return (
@@ -146,8 +188,8 @@ function UserDashboard({ session, onLogout }) {
           <div className="dashboard-stats"><article><strong>{projects.length}</strong><span>প্রজেক্ট</span></article><article><strong>0</strong><span>রিওয়ার্ড পয়েন্ট</span></article><article><strong>৳0</strong><span>ওয়ালেট ব্যালেন্স</span></article></div>
           <div className="dashboard-panel"><h3>নতুন কার্টুন তৈরি শুরু করুন</h3><p>আপনার গল্পের নাম লিখে একটি প্রজেক্ট তৈরি করুন।</p><button className="primary" onClick={() => setSection('studio')}>কার্টুন স্টুডিও খুলুন <ArrowRight size={17}/></button></div>
         </>}
-        {section === 'studio' && <div className="dashboard-panel"><h2>কার্টুন স্টুডিও</h2><p>আপনার কার্টুন প্রজেক্টের জন্য একটি নাম দিন।</p><form className="project-form" onSubmit={addProject}><input value={projectName} onChange={e => { setProjectName(e.target.value); setProjectMessage(''); }} placeholder="যেমন: খরগোশ ও তার বন্ধু" aria-label="প্রজেক্টের নাম"/><button className="primary" type="submit">প্রজেক্ট তৈরি করুন</button></form>{projectMessage && <p role="status" className="project-feedback">{projectMessage}</p>}<p className="dashboard-note">এটি আপাতত ব্রাউজারে অস্থায়ীভাবে থাকবে। AI ভিডিও তৈরি এখনো সংযুক্ত নয়।</p></div>}
-        {section === 'projects' && <div className="dashboard-panel"><h2>আমার প্রজেক্ট</h2>{projects.length ? projects.map(p => <div className="project-row" key={p.id}><FolderOpen size={20}/>{p.name}</div>) : <p>এখনো কোনো প্রজেক্ট তৈরি হয়নি। কার্টুন স্টুডিও থেকে শুরু করুন।</p>}</div>}
+        {section === 'studio' && <div className="dashboard-panel"><h2>কার্টুন স্টুডিও</h2><p>আপনার কার্টুন প্রজেক্টের জন্য একটি নাম দিন।</p><form className="project-form" onSubmit={addProject}><input value={projectName} onChange={e => { setProjectName(e.target.value); setProjectMessage(''); }} placeholder="যেমন: খরগোশ ও তার বন্ধু" aria-label="প্রজেক্টের নাম"/><button className="primary" type="submit" disabled={projectSaving}>{projectSaving ? 'সংরক্ষণ হচ্ছে...' : 'প্রজেক্ট তৈরি করুন'}</button></form>{projectMessage && <p role="status" className="project-feedback">{projectMessage}</p>}{projectError && <p role="alert" className="project-error">{projectError}</p>}<p className="dashboard-note">এটি আপাতত ব্রাউজারে অস্থায়ীভাবে থাকবে। AI ভিডিও তৈরি এখনো সংযুক্ত নয়।</p></div>}
+        {section === 'projects' && <div className="dashboard-panel"><h2>আমার প্রজেক্ট</h2>{projectsLoading ? <p>প্রজেক্ট লোড হচ্ছে...</p> : projectError ? <p role="alert" className="project-error">{projectError}</p> : projects.length ? projects.map(p => <div className="project-row" key={p.id}><FolderOpen size={20}/>{p.name}</div>) : <p>এখনো কোনো প্রজেক্ট তৈরি হয়নি। কার্টুন স্টুডিও থেকে শুরু করুন।</p>}</div>}
         {section === 'rewards' && <div className="dashboard-panel"><h2>TOONORA Rewards</h2><div className="dashboard-stats"><article><strong>0</strong><span>আপনার পয়েন্ট</span></article><article><strong>1000 = ৳10</strong><span>পয়েন্ট রূপান্তর</span></article></div><p className="dashboard-note">রিওয়ার্ড সংগ্রহ ও উত্তোলনের বাস্তব ব্যবস্থা এখনো চালু হয়নি।</p></div>}
         {section === 'wallet' && <div className="dashboard-panel"><h2>আমার ওয়ালেট</h2><strong className="wallet-amount">৳0.00</strong><p>বর্তমান ব্যালেন্স</p><p className="dashboard-note">bKash / Nagad উত্তোলন এখনো সংযুক্ত নয়।</p></div>}
         {section === 'profile' && <div className="dashboard-panel"><h2>প্রোফাইল</h2><p><b>ইমেইল:</b> {email}</p><p><b>অ্যাকাউন্ট আইডি:</b> {session?.user?.id}</p></div>}
